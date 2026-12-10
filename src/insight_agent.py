@@ -36,9 +36,7 @@ def get_client() -> OpenAI:
 
 
 def answer_data_question(
-    dataset_context: dict,
-    user_question: str,
-    chat_history: list
+    dataset_context: dict, user_question: str, chat_history: list
 ) -> str:
     """Answer a user's specific data analysis question using OpenAI."""
 
@@ -74,10 +72,7 @@ User question:
 {user_question}
 """
 
-    response = get_client().responses.create(
-        model="gpt-4.1-mini",
-        input=prompt
-    )
+    response = get_client().responses.create(model="gpt-4.1-mini", input=prompt)
 
     return response.output_text
 
@@ -184,10 +179,7 @@ User chart request:
 {chart_question}
 """
 
-    response = get_client().responses.create(
-        model="gpt-4.1-mini",
-        input=prompt
-    )
+    response = get_client().responses.create(model="gpt-4.1-mini", input=prompt)
 
     raw_text = response.output_text.strip()
 
@@ -219,10 +211,7 @@ Dataset context:
 {dataset_context}
 """
 
-    response = get_client().responses.create(
-        model="gpt-4.1-mini",
-        input=prompt
-    )
+    response = get_client().responses.create(model="gpt-4.1-mini", input=prompt)
 
     raw_text = response.output_text.strip()
 
@@ -236,9 +225,7 @@ Dataset context:
 
 
 def explain_chart_result(
-    dataset_context: dict,
-    chart_spec: dict,
-    chart_data_summary: dict
+    dataset_context: dict, chart_spec: dict, chart_data_summary: dict
 ) -> str:
     """Explain an AI-generated chart result in practical language."""
 
@@ -268,10 +255,7 @@ Aggregated chart data summary:
 {chart_data_summary}
 """
 
-    response = get_client().responses.create(
-        model="gpt-4.1-mini",
-        input=prompt
-    )
+    response = get_client().responses.create(model="gpt-4.1-mini", input=prompt)
 
     return response.output_text
 
@@ -302,9 +286,6 @@ Report context:
 {report_context}
 """
 
-    response = get_client().responses.create(
-        model="gpt-4.1-mini",
-        input=prompt
-    )
+    response = get_client().responses.create(model="gpt-4.1-mini", input=prompt)
 
     return response.output_text

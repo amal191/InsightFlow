@@ -81,13 +81,11 @@ def looks_like_chart_request(question: str) -> bool:
     if not normalised:
         return False
     if any(
-        _contains_term(normalised, term)
-        for term in CODE_TERMS | CHINESE_CODE_TERMS
+        _contains_term(normalised, term) for term in CODE_TERMS | CHINESE_CODE_TERMS
     ):
         return False
     return any(
-        _contains_term(normalised, term)
-        for term in CHART_TERMS | CHINESE_CHART_TERMS
+        _contains_term(normalised, term) for term in CHART_TERMS | CHINESE_CHART_TERMS
     )
 
 
@@ -102,8 +100,7 @@ def validate_chart_request(question: str) -> str:
             f"Chart requests must be {MAX_CHART_REQUEST_LENGTH} characters or fewer."
         )
     if any(
-        _contains_term(normalised, term)
-        for term in CODE_TERMS | CHINESE_CODE_TERMS
+        _contains_term(normalised, term) for term in CODE_TERMS | CHINESE_CODE_TERMS
     ):
         raise ValueError(
             "This tool renders charts and does not generate or execute plotting code. "

@@ -1,12 +1,28 @@
+
+# Environment
 .env
-.venv
+.venv/
 .streamlit/secrets.toml
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+
+# Testing and linting
 .pytest_cache/
 .ruff_cache/
 .coverage
 htmlcov/
-*.egg-info/
+
+# IDE and workspace
 .vscode/
+*.code-workspace
+
+# Local backups
+app_backup*.py
+
+# Temporary files
 .DS_Store
+Thumbs.db
+New folder (2)/

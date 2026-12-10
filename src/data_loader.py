@@ -7,7 +7,7 @@ from typing import BinaryIO
 
 import pandas as pd
 
-MAX_CSV_BYTES = 10 * 1024 * 1024
+MAX_CSV_BYTES = 200 * 1024 * 1024
 
 
 class DatasetLoadError(ValueError):
@@ -49,7 +49,9 @@ def load_csv_dataset(
     try:
         frame = pd.read_csv(BytesIO(content))
     except UnicodeDecodeError as exc:
-        raise DatasetLoadError("The CSV must use UTF-8 compatible text encoding.") from exc
+        raise DatasetLoadError(
+            "The CSV must use UTF-8 compatible text encoding."
+        ) from exc
     except pd.errors.EmptyDataError as exc:
         raise DatasetLoadError("The CSV does not contain any columns.") from exc
     except pd.errors.ParserError as exc:

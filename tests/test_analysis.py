@@ -68,8 +68,10 @@ def test_dataset_context_includes_grouped_metrics_for_factual_ai_answers():
 def test_grouped_dataset_context_stays_bounded():
     frame = pd.DataFrame(
         {
-            **{f"category_{index}": [f"value_{row}" for row in range(10)]
-               for index in range(10)},
+            **{
+                f"category_{index}": [f"value_{row}" for row in range(10)]
+                for index in range(10)
+            },
             **{f"metric_{index}": list(range(10)) for index in range(10)},
         }
     )
@@ -216,9 +218,7 @@ def test_complex_stacked_chart_spec_is_supported():
             "text_filters": [
                 {"column": "region", "operator": "in", "value": ["North", "South"]}
             ],
-            "numeric_filters": [
-                {"column": "orders", "operator": "gt", "value": 300}
-            ],
+            "numeric_filters": [{"column": "orders", "operator": "gt", "value": 300}],
             "sort_order": "chronological",
             "title": "Monthly Revenue by Channel - North vs South",
         },

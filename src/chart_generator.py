@@ -151,16 +151,11 @@ def apply_exclusions(df: pd.DataFrame, chart_spec: dict) -> pd.DataFrame:
         if not isinstance(values, list):
             values = [values]
 
-        normalised_values = [
-            str(value).strip().lower()
-            for value in values
-        ]
+        normalised_values = [str(value).strip().lower() for value in values]
 
         col_values = cleaned_df[col].astype(str).str.strip().str.lower()
 
-        cleaned_df = cleaned_df[
-            ~col_values.isin(normalised_values)
-        ]
+        cleaned_df = cleaned_df[~col_values.isin(normalised_values)]
 
     return cleaned_df
 
@@ -315,9 +310,7 @@ def validate_chart_spec(df: pd.DataFrame, chart_spec: dict) -> dict:
         raise TypeError("text_filters must be a list.")
     if len(text_filters) > MAX_FILTER_RULES:
         raise ValueError(f"A chart can use at most {MAX_FILTER_RULES} text filters.")
-    spec["text_filters"] = [
-        _validate_text_filter(df, rule) for rule in text_filters
-    ]
+    spec["text_filters"] = [_validate_text_filter(df, rule) for rule in text_filters]
 
     exclusions = spec.get("exclude_values") or {}
     if not isinstance(exclusions, dict):
@@ -371,10 +364,14 @@ def validate_chart_spec(df: pd.DataFrame, chart_spec: dict) -> dict:
         numeric_column = y or x
         _require_numeric_data(filtered_df, numeric_column, "histogram")
     elif chart_type == "scatter":
-        numeric_pairs = filtered_df[[x, y]].apply(
-            pd.to_numeric,
-            errors="coerce",
-        ).dropna()
+        numeric_pairs = (
+            filtered_df[[x, y]]
+            .apply(
+                pd.to_numeric,
+                errors="coerce",
+            )
+            .dropna()
+        )
         if numeric_pairs.empty:
             raise ValueError("The requested filters leave no numeric pairs to chart.")
     elif chart_type == "boxplot":
@@ -404,7 +401,9 @@ def validate_chart_spec(df: pd.DataFrame, chart_spec: dict) -> dict:
     if chart_type == "pie":
         pie_values = aggregate_data(filtered_df, spec)["value"]
         if (pie_values < 0).any() or pie_values.sum() <= 0:
-            raise ValueError("Pie chart values must be non-negative and total above zero.")
+            raise ValueError(
+                "Pie chart values must be non-negative and total above zero."
+            )
 
     return spec
 
@@ -588,11 +587,9 @@ def render_ai_chart(df: pd.DataFrame, chart_spec: dict):
         if not group_by or group_by not in chart_data.columns:
             raise ValueError("grouped_bar requires a valid group_by column.")
 
-        pivot_data = chart_data.pivot(
-            index=x,
-            columns=group_by,
-            values="value"
-        ).fillna(0)
+        pivot_data = chart_data.pivot(index=x, columns=group_by, values="value").fillna(
+            0
+        )
 
         pivot_data.plot(kind="bar", ax=ax)
         ax.set_title(title)
@@ -606,11 +603,9 @@ def render_ai_chart(df: pd.DataFrame, chart_spec: dict):
         if not group_by or group_by not in chart_data.columns:
             raise ValueError("stacked_bar requires a valid group_by column.")
 
-        pivot_data = chart_data.pivot(
-            index=x,
-            columns=group_by,
-            values="value"
-        ).fillna(0)
+        pivot_data = chart_data.pivot(index=x, columns=group_by, values="value").fillna(
+            0
+        )
 
         pivot_data.plot(kind="bar", stacked=True, ax=ax)
         ax.set_title(title)
@@ -623,17 +618,12 @@ def render_ai_chart(df: pd.DataFrame, chart_spec: dict):
     if chart_type == "area":
         if group_by and group_by in chart_data.columns:
             pivot_data = chart_data.pivot(
-                index=x,
-                columns=group_by,
-                values="value"
+                index=x, columns=group_by, values="value"
             ).fillna(0)
 
             pivot_data.plot(kind="area", ax=ax)
         else:
-            ax.fill_between(
-                chart_data[x].astype(str),
-                chart_data["value"]
-            )
+            ax.fill_between(chart_data[x].astype(str), chart_data["value"])
 
         ax.set_title(title)
         ax.set_xlabel(x)
@@ -651,14 +641,10 @@ def render_ai_chart(df: pd.DataFrame, chart_spec: dict):
                     subset[x].astype(str),
                     subset["value"],
                     marker="o",
-                    label=str(group_value)
+                    label=str(group_value),
                 )
             elif chart_type == "bar":
-                ax.bar(
-                    subset[x].astype(str),
-                    subset["value"],
-                    label=str(group_value)
-                )
+                ax.bar(subset[x].astype(str), subset["value"], label=str(group_value))
             else:
                 raise ValueError(f"Unsupported chart type: {chart_type}")
 

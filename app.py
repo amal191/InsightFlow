@@ -32,19 +32,18 @@ from src.insight_agent import (
     recommend_chart_spec,
     suggest_analysis_questions,
 )
+from src.insights import detect_anomalies
 from src.quality_checks import run_quality_checks
 from src.request_router import looks_like_chart_request, validate_chart_request
 
 # PAGE CONFIG
 
-st.set_page_config(
-    page_title="AI Analysis Workspace",
-    layout="wide"
-)
+st.set_page_config(page_title="InsightFlow AI", layout="wide")
 
 # STYLING
 
-st.markdown("""
+st.markdown(
+    """
 <style>
 
 .stApp {
@@ -240,7 +239,9 @@ h1, h2, h3 {
 }
 
 </style>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
 
 # PAGES
 
@@ -249,9 +250,10 @@ pages = [
     "Data Quality",
     "Insights",
     "Visualisation",
-    "AI Workspace"
+    "Time-Series Intelligence",
+    "Anomaly Intelligence",
+    "AI Workspace",
 ]
-
 # SESSION STATE
 
 if "page_index" not in st.session_state:
@@ -286,26 +288,21 @@ if "dataset_fingerprint" not in st.session_state:
 
 # HELPERS
 
+
 def sync_page_from_radio():
-    st.session_state.page_index = pages.index(
-        st.session_state.main_navigation_radio
-    )
+    st.session_state.page_index = pages.index(st.session_state.main_navigation_radio)
 
 
 def go_previous():
     if st.session_state.page_index > 0:
         st.session_state.page_index -= 1
-        st.session_state.main_navigation_radio = pages[
-            st.session_state.page_index
-        ]
+        st.session_state.main_navigation_radio = pages[st.session_state.page_index]
 
 
 def go_next():
     if st.session_state.page_index < len(pages) - 1:
         st.session_state.page_index += 1
-        st.session_state.main_navigation_radio = pages[
-            st.session_state.page_index
-        ]
+        st.session_state.main_navigation_radio = pages[st.session_state.page_index]
 
 
 def set_ai_tool(tool):
@@ -316,7 +313,10 @@ def get_placeholder(default_examples):
     """Use AI-suggested questions as placeholder examples when available."""
     if st.session_state.suggested_questions:
         return "\n".join(
-            [f"Example: {question}" for question in st.session_state.suggested_questions]
+            [
+                f"Example: {question}"
+                for question in st.session_state.suggested_questions
+            ]
         )
 
     return default_examples
@@ -338,7 +338,7 @@ def get_chart_data_summary(df, chart_spec):
                 return {
                     "rows": int(filtered_df.shape[0]),
                     "columns": [x, y],
-                    "preview": preview.to_dict(orient="records")
+                    "preview": preview.to_dict(orient="records"),
                 }
 
         chart_data = aggregate_data(filtered_df, chart_spec)
@@ -346,13 +346,11 @@ def get_chart_data_summary(df, chart_spec):
         return {
             "rows": int(chart_data.shape[0]),
             "columns": chart_data.columns.tolist(),
-            "preview": chart_data.head(20).to_dict(orient="records")
+            "preview": chart_data.head(20).to_dict(orient="records"),
         }
 
     except (KeyError, TypeError, ValueError) as e:
-        return {
-            "error": str(e)
-        }
+        return {"error": str(e)}
 
 
 def render_chart_result(df, dataset_context, chart_question):
@@ -390,27 +388,25 @@ def render_chart_result(df, dataset_context, chart_question):
     st.write(chart_explanation)
     return chart_explanation
 
+
 # SIDEBAR
 
 with st.sidebar:
-
     st.header("AI Analysis Workspace")
 
     data_source = st.radio(
         "Data source",
         ["Demo dataset", "Upload CSV"],
-        help="The demo dataset works without an API key."
+        help="The demo dataset works without an API key.",
     )
 
     if data_source == "Upload CSV":
         dataset_source = st.file_uploader(
-            "Upload CSV file",
-            type=["csv"],
-            help="UTF-8 compatible CSV, up to 10 MB."
+            "Upload CSV file", type=["csv"], help="UTF-8 compatible CSV, up to 200 MB."
         )
         dataset_label = dataset_source.name if dataset_source else None
     else:
-        dataset_source = Path(__file__).parent / "data" / "demo_sales.csv"
+        dataset_source = Path(__file__).resolve().parent / "data" / "demo_sales.csv"
         dataset_label = "Demo retail sales"
 
     st.divider()
@@ -420,27 +416,23 @@ with st.sidebar:
         pages,
         index=st.session_state.page_index,
         key="main_navigation_radio",
-        on_change=sync_page_from_radio
+        on_change=sync_page_from_radio,
     )
 
     page = pages[st.session_state.page_index]
 
 # HEADER
 
-st.markdown(
-    '<div class="main-title">AI-Powered Data Analysis Platform</div>',
-    unsafe_allow_html=True
-)
+st.markdown('<div class="main-title">InsightFlow AI</div>', unsafe_allow_html=True)
 
 st.markdown(
     '<div class="main-subtitle">A modern workspace for dataset exploration, data quality review, automatic insights, AI-assisted analysis, and AI-recommended visualisation.</div>',
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
 # MAIN APP
 
 if dataset_source is not None:
-
     try:
         df, dataset_fingerprint = load_csv_dataset(dataset_source)
     except DatasetLoadError as exc:
@@ -474,7 +466,6 @@ if dataset_source is not None:
     # OVERVIEW
 
     if page == "Overview":
-
         st.header("Dataset Overview")
 
         col1, col2, col3, col4 = st.columns(4)
@@ -494,42 +485,47 @@ if dataset_source is not None:
         left_col, right_col = st.columns([1.4, 1])
 
         with left_col:
-
-            st.markdown("""
+            st.markdown(
+                """
             <div class="panel">
                 <div class="panel-title">Dataset Preview</div>
                 <div class="panel-text">
                     Preview the first rows to confirm that the uploaded dataset has been loaded correctly.
                 </div>
             </div>
-            """, unsafe_allow_html=True)
+            """,
+                unsafe_allow_html=True,
+            )
 
             st.dataframe(df.head(), width="stretch")
 
         with right_col:
-
-            st.markdown("""
+            st.markdown(
+                """
             <div class="panel">
                 <div class="panel-title">Column Profile</div>
                 <div class="panel-text">
                     Review column names, data types, missing values, and missing rate.
                 </div>
             </div>
-            """, unsafe_allow_html=True)
+            """,
+                unsafe_allow_html=True,
+            )
 
-            column_info = pd.DataFrame({
-                "Column": df.columns,
-                "Data Type": df.dtypes.astype(str),
-                "Missing Values": df.isnull().sum().values,
-                "Missing Rate (%)": (df.isnull().mean().values * 100).round(2)
-            })
+            column_info = pd.DataFrame(
+                {
+                    "Column": df.columns,
+                    "Data Type": df.dtypes.astype(str),
+                    "Missing Values": df.isnull().sum().values,
+                    "Missing Rate (%)": (df.isnull().mean().values * 100).round(2),
+                }
+            )
 
             st.dataframe(column_info, width="stretch")
 
     # DATA QUALITY
 
     elif page == "Data Quality":
-
         st.header("Data Quality Review")
 
         q1, q2, q3 = st.columns(3)
@@ -541,25 +537,27 @@ if dataset_source is not None:
             st.metric("Duplicate Rows", duplicate_rows)
 
         with q3:
-            st.metric(
-                "Constant Columns",
-                len(quality_summary["constant_columns"])
-            )
+            st.metric("Constant Columns", len(quality_summary["constant_columns"]))
 
-        st.markdown("""
+        st.markdown(
+            """
         <div class="panel">
             <div class="panel-title">Quality Assessment</div>
             <div class="panel-text">
                 This section checks missing values, duplicated records, and constant columns that may affect analysis quality.
             </div>
         </div>
-        """, unsafe_allow_html=True)
+        """,
+            unsafe_allow_html=True,
+        )
 
         missing_by_column = quality_summary["missing_values"]
         constant_columns = quality_summary["constant_columns"]
 
         if not missing_by_column and not constant_columns and duplicate_rows == 0:
-            st.success("No missing values, duplicate rows, or constant columns detected.")
+            st.success(
+                "No missing values, duplicate rows, or constant columns detected."
+            )
         else:
             quality_left, quality_right = st.columns(2)
             with quality_left:
@@ -590,17 +588,19 @@ if dataset_source is not None:
     # INSIGHTS
 
     elif page == "Insights":
-
         st.header("Automatic Data Insights")
 
-        st.markdown("""
+        st.markdown(
+            """
         <div class="panel">
             <div class="panel-title">Insight Engine</div>
             <div class="panel-text">
                 This module applies automatic rules to highlight useful dataset findings before deeper analysis.
             </div>
         </div>
-        """, unsafe_allow_html=True)
+        """,
+            unsafe_allow_html=True,
+        )
 
         numeric_insights = auto_insights.get("numeric_summary", {})
         category_insights = auto_insights.get("leading_categories", {})
@@ -674,120 +674,489 @@ if dataset_source is not None:
                     )
                 st.rerun()
             except (OpenAIError, RuntimeError, TypeError, ValueError):
-                st.error("The AI service could not generate questions. Try again later.")
+                st.error(
+                    "The AI service could not generate questions. Try again later."
+                )
 
     # VISUALISATION
 
     elif page == "Visualisation":
-
         st.header("Basic Data Visualisation")
 
         chart_type = st.selectbox(
             "Select visualisation type",
-            [
-                "Numeric Distribution",
-                "Categorical Distribution",
-                "Scatter Plot"
-            ],
-            key="chart_type_select"
+            ["Numeric Distribution", "Categorical Distribution", "Scatter Plot"],
+            key="chart_type_select",
         )
 
         if chart_type == "Numeric Distribution":
-
             if numeric_columns:
-
                 selected_numeric = st.selectbox(
-                    "Select a numeric column",
-                    numeric_columns,
-                    key="numeric_hist"
+                    "Select a numeric column", numeric_columns, key="numeric_hist"
                 )
 
                 fig, ax = plt.subplots(figsize=(8, 4.5))
 
-                ax.hist(
-                    df[selected_numeric].dropna(),
-                    bins=20
-                )
+                ax.hist(df[selected_numeric].dropna(), bins=20)
 
-                ax.set_title(
-                    f"Distribution of {selected_numeric}"
-                )
+                ax.set_title(f"Distribution of {selected_numeric}")
 
                 ax.grid(alpha=0.25)
 
                 st.pyplot(fig)
 
         elif chart_type == "Categorical Distribution":
-
             if categorical_columns:
-
                 selected_category = st.selectbox(
                     "Select a categorical column",
                     categorical_columns,
-                    key="category_bar"
+                    key="category_bar",
                 )
 
-                value_counts = (
-                    df[selected_category]
-                    .value_counts()
-                    .head(10)
-                )
+                value_counts = df[selected_category].value_counts().head(10)
 
                 fig, ax = plt.subplots(figsize=(8, 4.5))
 
-                ax.bar(
-                    value_counts.index.astype(str),
-                    value_counts.values
-                )
+                ax.bar(value_counts.index.astype(str), value_counts.values)
 
-                ax.set_title(
-                    f"Top Categories in {selected_category}"
-                )
+                ax.set_title(f"Top Categories in {selected_category}")
 
                 plt.xticks(rotation=45)
 
                 st.pyplot(fig)
 
         else:
-
             if len(numeric_columns) >= 2:
-
                 c1, c2 = st.columns(2)
 
                 with c1:
-                    x_col = st.selectbox(
-                        "X Axis",
-                        numeric_columns,
-                        key="scatter_x"
-                    )
+                    x_col = st.selectbox("X Axis", numeric_columns, key="scatter_x")
 
                 with c2:
-                    y_col = st.selectbox(
-                        "Y Axis",
-                        numeric_columns,
-                        key="scatter_y"
-                    )
+                    y_col = st.selectbox("Y Axis", numeric_columns, key="scatter_y")
 
                 fig, ax = plt.subplots(figsize=(8, 4.5))
 
-                ax.scatter(
-                    df[x_col],
-                    df[y_col],
-                    alpha=0.7
-                )
+                ax.scatter(df[x_col], df[y_col], alpha=0.7)
 
-                ax.set_title(
-                    f"{x_col} vs {y_col}"
-                )
+                ax.set_title(f"{x_col} vs {y_col}")
 
                 ax.grid(alpha=0.25)
 
                 st.pyplot(fig)
 
+    # TIME-SERIES INTELLIGENCE
+
+    elif page == "Time-Series Intelligence":
+        st.header("Time-Series Intelligence")
+        st.write(
+            "Explore how numeric measures change over time. "
+            "Select a date column, a measure, and an aggregation frequency."
+        )
+
+        date_candidates = []
+
+        for column in df.columns:
+            series = df[column]
+
+            if (
+                pd.api.types.is_datetime64_any_dtype(series)
+                or pd.api.types.is_object_dtype(series)
+                or pd.api.types.is_string_dtype(series)
+            ):
+                parsed = pd.to_datetime(series, errors="coerce")
+                if len(series) > 0 and parsed.notna().mean() >= 0.6:
+                    date_candidates.append(column)
+
+        if not date_candidates:
+            st.warning(
+                "No date column could be detected. Add a column containing "
+                "dates (for example, 2026-01-31) to use this page."
+            )
+        else:
+            date_col = st.selectbox(
+                "Date column",
+                date_candidates,
+                key="timeseries_date_column",
+            )
+
+            measure_columns = [
+                column
+                for column in numeric_columns
+                if pd.api.types.is_numeric_dtype(df[column])
+            ]
+
+            if not measure_columns:
+                st.warning("No numeric columns are available to analyse over time.")
+            else:
+                measure_col = st.selectbox(
+                    "Numeric measure",
+                    measure_columns,
+                    key="timeseries_measure_column",
+                )
+
+                frequency_label = st.selectbox(
+                    "Time frequency",
+                    ["Monthly", "Weekly", "Daily"],
+                    index=0,
+                    key="timeseries_frequency",
+                )
+
+                frequency_map = {
+                    "Monthly": "MS",
+                    "Weekly": "W",
+                    "Daily": "D",
+                }
+
+                time_df = df[[date_col, measure_col]].copy()
+                time_df[date_col] = pd.to_datetime(
+                    time_df[date_col],
+                    errors="coerce",
+                )
+                time_df[measure_col] = pd.to_numeric(
+                    time_df[measure_col],
+                    errors="coerce",
+                )
+                time_df = time_df.dropna(subset=[date_col, measure_col])
+
+                if time_df.empty:
+                    st.warning(
+                        "There are no valid date and numeric-value pairs "
+                        "in the selected columns."
+                    )
+                else:
+                    time_df = time_df.sort_values(date_col).set_index(date_col)
+
+                    aggregation = (
+                        time_df[measure_col]
+                        .resample(frequency_map[frequency_label])
+                        .sum()
+                        .dropna()
+                    )
+
+                    if aggregation.empty:
+                        st.warning("No values are available for this frequency.")
+                    else:
+                        growth = aggregation.pct_change() * 100
+
+                        first_col, second_col, third_col = st.columns(3)
+                        first_col.metric(
+                            "Total",
+                            f"{aggregation.sum():,.2f}",
+                        )
+                        second_col.metric(
+                            "Average per period",
+                            f"{aggregation.mean():,.2f}",
+                        )
+                        third_col.metric(
+                            "Periods analysed",
+                            int(aggregation.shape[0]),
+                        )
+
+                        st.subheader(f"{measure_col} over time")
+                        st.line_chart(aggregation, use_container_width=True)
+
+                        st.subheader("Period-over-period change (%)")
+                        if growth.notna().any():
+                            st.bar_chart(
+                                growth.dropna(),
+                                use_container_width=True,
+                            )
+                        else:
+                            st.info(
+                                "At least two time periods are required "
+                                "to calculate period-over-period change."
+                            )
+
+                        st.subheader("Trend summary")
+                        if len(aggregation) >= 2:
+                            previous_value = float(aggregation.iloc[-2])
+                            latest_value = float(aggregation.iloc[-1])
+
+                            if previous_value != 0:
+                                change_pct = (
+                                    (latest_value - previous_value)
+                                    / abs(previous_value)
+                                ) * 100
+
+                                if change_pct > 0:
+                                    st.success(
+                                        f"{measure_col} increased by "
+                                        f"{change_pct:.2f}% in the latest "
+                                        f"{frequency_label.lower()} period."
+                                    )
+                                elif change_pct < 0:
+                                    st.warning(
+                                        f"{measure_col} decreased by "
+                                        f"{abs(change_pct):.2f}% in the latest "
+                                        f"{frequency_label.lower()} period."
+                                    )
+                                else:
+                                    st.info(
+                                        f"{measure_col} was unchanged in the "
+                                        f"latest {frequency_label.lower()} period."
+                                    )
+                            else:
+                                st.info(
+                                    "The previous period's value is zero, "
+                                    "so percentage change cannot be calculated."
+                                )
+                        else:
+                            st.info(
+                                "At least two periods are needed for a trend summary."
+                            )
+
+                        st.subheader("Time-series data")
+                        output = aggregation.rename(measure_col).to_frame()
+                        output["Change (%)"] = growth
+                        st.dataframe(
+                            output.round(2),
+                            use_container_width=True,
+                        )
+
     # AI WORKSPACE
 
-    elif page == "AI Workspace":
+    # ANOMALY INTELLIGENCE
 
+    # ANOMALY INTELLIGENCE
+
+    elif page == "Anomaly Intelligence":
+        st.header("Anomaly Intelligence")
+
+        st.write(
+            "Identify unusual revenue transactions, assess their "
+            "business impact and generate investigation recommendations."
+        )
+
+        if "revenue" not in df.columns:
+            st.warning("Anomaly detection requires a revenue column.")
+
+        else:
+            try:
+                anomaly_results = detect_anomalies(df)
+
+                if isinstance(anomaly_results, list):
+                    anomaly_df = pd.DataFrame(anomaly_results)
+
+                elif isinstance(anomaly_results, pd.DataFrame):
+                    anomaly_df = anomaly_results.copy()
+
+                else:
+                    anomaly_df = pd.DataFrame()
+
+                if anomaly_df.empty:
+                    st.success("No unusual revenue records detected.")
+
+                    st.info(
+                        "The dataset currently contains no transactions "
+                        "outside the configured anomaly thresholds."
+                    )
+
+                else:
+                    # SEVERITY ANALYSIS
+
+                    st.subheader("Anomaly Summary")
+
+                    severity_column = next(
+                        (
+                            col
+                            for col in anomaly_df.columns
+                            if col.lower() == "severity"
+                        ),
+                        None,
+                    )
+
+                    type_column = next(
+                        (
+                            col
+                            for col in anomaly_df.columns
+                            if col.lower() == "anomaly type"
+                        ),
+                        None,
+                    )
+
+                    revenue_column = next(
+                        (col for col in anomaly_df.columns if col.lower() == "revenue"),
+                        None,
+                    )
+
+                    severity = (
+                        anomaly_df[severity_column].astype(str).str.lower()
+                        if severity_column
+                        else pd.Series(
+                            ["unknown"] * len(anomaly_df), index=anomaly_df.index
+                        )
+                    )
+
+                    high_count = int((severity == "high").sum())
+
+                    medium_count = int((severity == "medium").sum())
+
+                    low_count = int((severity == "low").sum())
+
+                    col1, col2, col3, col4 = st.columns(4)
+
+                    col1.metric("Total Anomalies", len(anomaly_df))
+
+                    col2.metric("High Severity", high_count)
+
+                    col3.metric("Medium Severity", medium_count)
+
+                    col4.metric("Low Severity", low_count)
+
+                    st.divider()
+
+                    # FINANCIAL ANALYSIS
+
+                    st.subheader("Financial Impact Analysis")
+
+                    if revenue_column:
+                        flagged_revenue = pd.to_numeric(
+                            anomaly_df[revenue_column], errors="coerce"
+                        ).fillna(0)
+
+                        total_flagged_revenue = flagged_revenue.sum()
+
+                        average_flagged_revenue = flagged_revenue.mean()
+
+                        col1, col2, col3 = st.columns(3)
+
+                        col1.metric("Flagged Revenue", f"{total_flagged_revenue:,.2f}")
+
+                        col2.metric(
+                            "Average Anomalous Transaction",
+                            f"{average_flagged_revenue:,.2f}",
+                        )
+
+                        col3.metric("Largest Anomaly", f"{flagged_revenue.max():,.2f}")
+
+                        st.caption(
+                            "Flagged revenue represents the total value "
+                            "of detected transactions, not confirmed "
+                            "financial losses."
+                        )
+
+                    st.divider()
+
+                    # ANOMALY DISTRIBUTION
+
+                    st.subheader("Anomaly Distribution")
+
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+                        if severity_column:
+                            severity_distribution = (
+                                anomaly_df[severity_column]
+                                .fillna("Unknown")
+                                .value_counts()
+                            )
+
+                            st.write("Severity Distribution")
+
+                            st.bar_chart(severity_distribution)
+
+                    with col2:
+                        if type_column:
+                            type_distribution = (
+                                anomaly_df[type_column].fillna("Unknown").value_counts()
+                            )
+
+                            st.write("Anomaly Types")
+
+                            st.bar_chart(type_distribution)
+
+                    st.divider()
+
+                    # INVESTIGATION PANEL
+
+                    st.subheader("Anomaly Investigation")
+
+                    anomaly_df = anomaly_df.reset_index(drop=True)
+
+                    selected_anomaly = st.selectbox(
+                        "Select a transaction to investigate",
+                        options=list(range(len(anomaly_df))),
+                        format_func=lambda i: (
+                            f"Transaction {i + 1} | "
+                            f"{anomaly_df.iloc[i][revenue_column]:,.2f}"
+                            if revenue_column
+                            else f"Anomaly {i + 1}"
+                        ),
+                    )
+
+                    selected_row = anomaly_df.iloc[selected_anomaly]
+
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+                        st.markdown("**Transaction Details**")
+
+                        for column in [
+                            "Transaction Index",
+                            "Revenue",
+                            "Median Revenue",
+                            "Lower Bound",
+                            "Upper Bound",
+                            "Deviation (%)",
+                            "Region",
+                            "Channel",
+                        ]:
+                            if column in selected_row.index:
+                                st.write(f"**{column}:** {selected_row[column]}")
+
+                    with col2:
+                        st.markdown("**Risk Assessment**")
+
+                        if "Severity" in selected_row.index:
+                            st.write(f"**Severity:** {selected_row['Severity']}")
+
+                        if "Anomaly Type" in selected_row.index:
+                            st.write(
+                                f"**Anomaly Type:** {selected_row['Anomaly Type']}"
+                            )
+
+                        if "Business Impact" in selected_row.index:
+                            st.write(
+                                f"**Business Impact:** "
+                                f"{selected_row['Business Impact']}"
+                            )
+
+                    if "Explanation" in selected_row.index:
+                        st.markdown("**Analytical Explanation**")
+
+                        st.info(str(selected_row["Explanation"]))
+
+                    if "Recommendation" in selected_row.index:
+                        st.markdown("**Recommended Action**")
+
+                        st.success(str(selected_row["Recommendation"]))
+
+                    st.divider()
+
+                    # COMPLETE ANOMALY TABLE
+
+                    st.subheader("All Detected Anomalies")
+
+                    st.dataframe(anomaly_df, width="stretch", hide_index=True)
+
+                    # EXPORT REPORT
+
+                    st.subheader("Export Anomaly Report")
+
+                    csv_report = anomaly_df.to_csv(index=False).encode("utf-8-sig")
+
+                    st.download_button(
+                        "Download Anomaly Report (CSV)",
+                        data=csv_report,
+                        file_name="insightflow_anomaly_report.csv",
+                        mime="text/csv",
+                    )
+
+            except (KeyError, TypeError, ValueError) as exc:
+                st.error(f"Anomaly detection error: {exc}")
+
+    elif page == "AI Workspace":
         st.header("AI Workspace")
 
         ai_ready = ai_is_configured()
@@ -797,23 +1166,23 @@ if dataset_source is not None:
                 "is configured. Dataset profiling and manual charts remain fully available."
             )
 
-        st.markdown("""
+        st.markdown(
+            """
         <div class="panel">
             <div class="panel-title">AI Analysis Module</div>
             <div class="panel-text">
                 Use AI tools to ask analytical questions or automatically generate charts from natural language.
             </div>
         </div>
-        """, unsafe_allow_html=True)
+        """,
+            unsafe_allow_html=True,
+        )
 
         tool_col1, tool_col2 = st.columns(2)
 
         with tool_col1:
-
             assistant_style = (
-                "primary"
-                if st.session_state.ai_tool == "assistant"
-                else "secondary"
+                "primary" if st.session_state.ai_tool == "assistant" else "secondary"
             )
 
             st.button(
@@ -822,15 +1191,12 @@ if dataset_source is not None:
                 type=assistant_style,
                 key="ai_tool_selector_assistant",
                 on_click=set_ai_tool,
-                args=("assistant",)
+                args=("assistant",),
             )
 
         with tool_col2:
-
             chart_style = (
-                "primary"
-                if st.session_state.ai_tool == "chart"
-                else "secondary"
+                "primary" if st.session_state.ai_tool == "chart" else "secondary"
             )
 
             st.button(
@@ -839,21 +1205,23 @@ if dataset_source is not None:
                 type=chart_style,
                 key="ai_tool_selector_chart",
                 on_click=set_ai_tool,
-                args=("chart",)
+                args=("chart",),
             )
 
         st.markdown("<br>", unsafe_allow_html=True)
 
         if st.session_state.ai_tool == "assistant":
-
-            st.markdown("""
+            st.markdown(
+                """
             <div class="panel">
                 <div class="panel-title">Ask Analytical Questions</div>
                 <div class="panel-text">
                     Request dataset explanations, Python guidance, analytical interpretation, or business insights.
                 </div>
             </div>
-            """, unsafe_allow_html=True)
+            """,
+                unsafe_allow_html=True,
+            )
 
             user_question = st.text_area(
                 "Your question",
@@ -863,24 +1231,20 @@ if dataset_source is not None:
                     "Example: Give me Python code to plot arrivals and departures by month.\n"
                     "Example: How can I calculate net migration using this dataset?"
                 ),
-                key="assistant_question"
+                key="assistant_question",
             )
 
             if st.button(
                 "Ask AI Assistant",
                 width="stretch",
                 key="assistant_submit",
-                disabled=not ai_ready
+                disabled=not ai_ready,
             ):
-
                 if not user_question.strip():
-
                     st.warning("Please enter a question first.")
 
                 else:
-
                     try:
-
                         if looks_like_chart_request(user_question):
                             st.caption(
                                 "Chart request detected. Rendering it directly instead "
@@ -896,34 +1260,37 @@ if dataset_source is not None:
                                 answer = answer_data_question(
                                     dataset_context,
                                     user_question,
-                                    st.session_state.chat_history
+                                    st.session_state.chat_history,
                                 )
 
                             st.subheader("AI Answer")
                             st.write(answer)
                             st.session_state.latest_ai_answer = answer
 
-                        st.session_state.chat_history.append({
-                            "question": user_question,
-                            "answer": answer
-                        })
+                        st.session_state.chat_history.append(
+                            {"question": user_question, "answer": answer}
+                        )
 
                     except ValueError as exc:
-                        st.error(f"The chart request is outside the supported boundary: {exc}")
+                        st.error(
+                            f"The chart request is outside the supported boundary: {exc}"
+                        )
                     except (OpenAIError, RuntimeError, TypeError):
                         st.error("AI response failed.")
                         st.caption("Check the API configuration and try again.")
 
         else:
-
-            st.markdown("""
+            st.markdown(
+                """
             <div class="panel">
                 <div class="panel-title">Generate AI Visualisations</div>
                 <div class="panel-text">
                     Describe the chart you want in natural language and let the AI recommend and generate it automatically.
                 </div>
             </div>
-            """, unsafe_allow_html=True)
+            """,
+                unsafe_allow_html=True,
+            )
 
             chart_question = st.text_area(
                 "Describe the chart you want",
@@ -939,49 +1306,41 @@ if dataset_source is not None:
                     "the current dataset. Generated code, joins, maps, forecasting, "
                     "3D charts and custom dashboards are not supported."
                 ),
-                key="chart_question"
+                key="chart_question",
             )
 
             if st.button(
                 "Generate AI Chart",
                 width="stretch",
                 key="chart_submit",
-                disabled=not ai_ready
+                disabled=not ai_ready,
             ):
-
                 if not chart_question.strip():
-
                     st.warning("Please describe the chart you want first.")
 
                 else:
-
                     try:
                         render_chart_result(df, dataset_context, chart_question)
                     except ValueError as exc:
-                        st.error(f"The chart request is outside the supported boundary: {exc}")
+                        st.error(
+                            f"The chart request is outside the supported boundary: {exc}"
+                        )
                     except (KeyError, OpenAIError, RuntimeError, TypeError):
                         st.error("Chart generation failed.")
-                        st.caption("Check the request, dataset columns, and API configuration.")
+                        st.caption(
+                            "Check the request, dataset columns, and API configuration."
+                        )
 
         st.markdown("<br><br>", unsafe_allow_html=True)
 
         st.header("Conversation History")
 
         if st.session_state.chat_history:
-
-            for i, item in enumerate(
-                st.session_state.chat_history,
-                start=1
-            ):
-
-                with st.expander(
-                    f"Question {i}: {item['question']}"
-                ):
-
+            for i, item in enumerate(st.session_state.chat_history, start=1):
+                with st.expander(f"Question {i}: {item['question']}"):
                     st.write(item["answer"])
 
         else:
-
             st.info("No questions asked yet.")
 
         st.divider()
@@ -992,21 +1351,21 @@ if dataset_source is not None:
             "Generate Report",
             width="stretch",
             key="generate_report_button",
-            disabled=not ai_ready
+            disabled=not ai_ready,
         ):
             report_context = {
                 "dataset_overview": {
                     "rows": int(df.shape[0]),
                     "columns": int(df.shape[1]),
                     "numeric_columns": len(numeric_columns),
-                    "categorical_columns": len(categorical_columns)
+                    "categorical_columns": len(categorical_columns),
                 },
                 "data_quality": quality_summary,
                 "automatic_insights": auto_insights,
                 "suggested_questions": st.session_state.suggested_questions,
                 "latest_ai_answer": st.session_state.latest_ai_answer,
                 "latest_chart_spec": st.session_state.latest_chart_spec,
-                "latest_chart_explanation": st.session_state.latest_chart_explanation
+                "latest_chart_explanation": st.session_state.latest_chart_explanation,
             }
 
             try:
@@ -1025,7 +1384,7 @@ if dataset_source is not None:
                 data=st.session_state.latest_report,
                 file_name="ai_analysis_report.md",
                 mime="text/markdown",
-                width="stretch"
+                width="stretch",
             )
 
     # NAVIGATION BUTTONS
@@ -1035,27 +1394,22 @@ if dataset_source is not None:
     previous_col, spacer_col, next_col = st.columns([1, 4, 1])
 
     with previous_col:
-
         st.button(
             "Previous",
             width="stretch",
             disabled=st.session_state.page_index == 0,
             on_click=go_previous,
-            key="previous_button"
+            key="previous_button",
         )
 
     with next_col:
-
         st.button(
             "Next",
             width="stretch",
             disabled=st.session_state.page_index == len(pages) - 1,
             on_click=go_next,
-            key="next_button"
+            key="next_button",
         )
 
 else:
-
-    st.info(
-        "Upload a CSV file from the sidebar or choose the demo dataset to begin."
-    )
+    st.info("Upload a CSV file from the sidebar or choose the demo dataset to begin.")

@@ -27,11 +27,7 @@ def _grouped_numeric_summary(
     summaries = {}
     for category in categorical_columns[:MAX_GROUPBY_COLUMNS]:
         top_values = (
-            context_df[category]
-            .dropna()
-            .value_counts()
-            .head(MAX_CATEGORY_VALUES)
-            .index
+            context_df[category].dropna().value_counts().head(MAX_CATEGORY_VALUES).index
         )
         category_summary = {}
         for category_value in top_values:
@@ -103,20 +99,24 @@ def prepare_dataset_context(df: pd.DataFrame) -> dict:
             categorical_cols.tolist(),
             numeric_df.columns.tolist(),
         ),
-        "sample_rows": sample_rows
+        "sample_rows": sample_rows,
     }
 
 
 def suggest_local_questions(df: pd.DataFrame) -> list[str]:
     """Offer useful prompts without making a paid model request."""
     numeric = df.select_dtypes(include="number").columns.tolist()
-    categorical = df.select_dtypes(include=["object", "str", "category"]).columns.tolist()
+    categorical = df.select_dtypes(
+        include=["object", "str", "category"]
+    ).columns.tolist()
     questions = []
 
     if numeric and categorical:
         questions.append(f"How does {numeric[0]} vary across {categorical[0]}?")
     if len(numeric) >= 2:
-        questions.append(f"Is there a relationship between {numeric[0]} and {numeric[1]}?")
+        questions.append(
+            f"Is there a relationship between {numeric[0]} and {numeric[1]}?"
+        )
     if numeric:
         questions.append(f"Which records have the highest and lowest {numeric[0]}?")
     if categorical:
@@ -161,16 +161,18 @@ def generate_auto_insights(df: pd.DataFrame) -> dict:
         if not trend.empty:
             insights["highest_total_estimate_month"] = {
                 "month": str(trend.idxmax()),
-                "estimate": float(trend.max())
+                "estimate": float(trend.max()),
             }
 
             insights["lowest_total_estimate_month"] = {
                 "month": str(trend.idxmin()),
-                "estimate": float(trend.min())
+                "estimate": float(trend.min()),
             }
 
     if "direction" in df.columns and "estimate" in df.columns:
-        direction_summary = df.groupby("direction")["estimate"].sum().sort_values(ascending=False)
+        direction_summary = (
+            df.groupby("direction")["estimate"].sum().sort_values(ascending=False)
+        )
         insights["estimate_by_direction"] = direction_summary.to_dict()
 
     if "sex" in df.columns and "estimate" in df.columns:
@@ -178,7 +180,9 @@ def generate_auto_insights(df: pd.DataFrame) -> dict:
         insights["estimate_by_sex"] = sex_summary.to_dict()
 
     if "age" in df.columns and "estimate" in df.columns:
-        age_summary = df.groupby("age")["estimate"].sum().sort_values(ascending=False).head(10)
+        age_summary = (
+            df.groupby("age")["estimate"].sum().sort_values(ascending=False).head(10)
+        )
         insights["top_age_groups_by_estimate"] = age_summary.to_dict()
 
     return {key: value for key, value in insights.items() if value}
