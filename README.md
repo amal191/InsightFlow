@@ -1,14 +1,11 @@
-# AI Data Analysis Workspace
+# InsightFlow · AI Data Analysis Workspace
 
-[![CI](https://github.com/liyang6620/ai-data-analysis-workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/liyang6620/ai-data-analysis-workspace/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
-[![Release](https://img.shields.io/github/v/release/liyang6620/ai-data-analysis-workspace?label=release)](https://github.com/liyang6620/ai-data-analysis-workspace/releases)
 
 An AI-assisted Streamlit workspace for exploring CSV datasets, assessing data
 quality, generating charts and turning analytical work into a downloadable report.
 
-[Open the live demo](https://ai-data-analysis-workspace-j8qcctkchziuqghezkaxjm.streamlit.app/)
 
 **Project status:** Stable demonstration release. The current feature set is frozen;
 maintenance is limited to security, dependency and deployment compatibility fixes.
@@ -16,6 +13,17 @@ maintenance is limited to security, dependency and deployment compatibility fixe
 The included retail dataset makes the core workflow immediately testable without
 an account, an upload or an OpenAI API key. AI features are optional and only run
 after an explicit user action.
+
+## Attribution and changes
+
+InsightFlow builds on [Yang Li's AI Data Analysis Workspace](https://github.com/liyang6620/ai-data-analysis-workspace),
+licensed under MIT. The original copyright and license are retained in [LICENSE](LICENSE).
+The screenshots in the product tour were inherited from the upstream project.
+
+This copy adds modules for dataset profiling, IQR-based business anomaly detection,
+monthly revenue and order analysis, and business insights. It also includes tests
+for the added analysis modules. The app and several analysis components differ
+from the current upstream version. See the source and commit history for details.
 
 ## Product Tour
 
@@ -107,8 +115,8 @@ high-cardinality charts readable: 50 x-axis categories, 12 pie slices or group v
 ## Run Locally
 
 ```bash
-git clone https://github.com/liyang6620/ai-data-analysis-workspace.git
-cd ai-data-analysis-workspace
+git clone https://github.com/amal191/InsightFlow.git
+cd InsightFlow
 python -m venv .venv
 ```
 
